@@ -1,0 +1,14 @@
+packages:
+  "recharts": "Beautiful, responsive financial charts and data visualization"
+  "framer-motion": "Smooth page transitions and component animations"
+  "date-fns": "Easy date formatting and manipulation"
+  "react-hook-form": "Performant, flexible and extensible forms"
+  "@hookform/resolvers": "Zod resolver for form validation"
+  "zod": "TypeScript-first schema validation"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility function to efficiently merge Tailwind CSS classes"
+
+images:
+  - path: "artifacts/finance-app/public/images/auth-bg.png"
+    description: "Abstract gradient mesh background in deep indigo and teal with soft light leaks, premium professional finance mood"
+    aspect_ratio: "16:9"

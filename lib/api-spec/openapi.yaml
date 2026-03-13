@@ -1,22 +1,36 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Personal Finance Manager API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: income
+    description: Income management
+  - name: expenses
+    description: Expense management
+  - name: installments
+    description: Installment payment management
+  - name: recurring-bills
+    description: Recurring bills management
+  - name: paypal
+    description: PayPal transaction management
+  - name: savings-goals
+    description: Savings goals management
+  - name: budget
+    description: Budget planning
+  - name: dashboard
+    description: Dashboard data
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +38,570 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get dashboard summary data
+      responses:
+        "200":
+          description: Dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardData"
+
+  /income:
+    get:
+      operationId: listIncome
+      tags: [income]
+      summary: List all income entries
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: integer
+        - name: year
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of income entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Income"
+    post:
+      operationId: createIncome
+      tags: [income]
+      summary: Create a new income entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateIncome"
+      responses:
+        "201":
+          description: Created income
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Income"
+
+  /income/{id}:
+    get:
+      operationId: getIncome
+      tags: [income]
+      summary: Get a single income entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Income entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Income"
+    put:
+      operationId: updateIncome
+      tags: [income]
+      summary: Update an income entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateIncome"
+      responses:
+        "200":
+          description: Updated income
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Income"
+    delete:
+      operationId: deleteIncome
+      tags: [income]
+      summary: Delete an income entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+
+  /expenses:
+    get:
+      operationId: listExpenses
+      tags: [expenses]
+      summary: List all expenses
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: integer
+        - name: year
+          in: query
+          schema:
+            type: integer
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of expenses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Expense"
+    post:
+      operationId: createExpense
+      tags: [expenses]
+      summary: Create a new expense
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExpense"
+      responses:
+        "201":
+          description: Created expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+
+  /expenses/{id}:
+    put:
+      operationId: updateExpense
+      tags: [expenses]
+      summary: Update an expense
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExpense"
+      responses:
+        "200":
+          description: Updated expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+    delete:
+      operationId: deleteExpense
+      tags: [expenses]
+      summary: Delete an expense
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+
+  /installments:
+    get:
+      operationId: listInstallments
+      tags: [installments]
+      summary: List all installment plans
+      responses:
+        "200":
+          description: List of installments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Installment"
+    post:
+      operationId: createInstallment
+      tags: [installments]
+      summary: Create a new installment plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInstallment"
+      responses:
+        "201":
+          description: Created installment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Installment"
+
+  /installments/{id}:
+    put:
+      operationId: updateInstallment
+      tags: [installments]
+      summary: Update an installment plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInstallment"
+      responses:
+        "200":
+          description: Updated installment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Installment"
+    delete:
+      operationId: deleteInstallment
+      tags: [installments]
+      summary: Delete an installment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+
+  /recurring-bills:
+    get:
+      operationId: listRecurringBills
+      tags: [recurring-bills]
+      summary: List all recurring bills
+      responses:
+        "200":
+          description: List of recurring bills
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RecurringBill"
+    post:
+      operationId: createRecurringBill
+      tags: [recurring-bills]
+      summary: Create a new recurring bill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRecurringBill"
+      responses:
+        "201":
+          description: Created recurring bill
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringBill"
+
+  /recurring-bills/{id}:
+    put:
+      operationId: updateRecurringBill
+      tags: [recurring-bills]
+      summary: Update a recurring bill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRecurringBill"
+      responses:
+        "200":
+          description: Updated recurring bill
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringBill"
+    delete:
+      operationId: deleteRecurringBill
+      tags: [recurring-bills]
+      summary: Delete a recurring bill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+
+  /paypal-transactions:
+    get:
+      operationId: listPaypalTransactions
+      tags: [paypal]
+      summary: List all PayPal transactions
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: integer
+        - name: year
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of PayPal transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaypalTransaction"
+    post:
+      operationId: createPaypalTransaction
+      tags: [paypal]
+      summary: Create/import a PayPal transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaypalTransaction"
+      responses:
+        "201":
+          description: Created PayPal transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaypalTransaction"
+
+  /paypal-transactions/import-csv:
+    post:
+      operationId: importPaypalCsv
+      tags: [paypal]
+      summary: Import PayPal transactions from CSV data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportCsvRequest"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportCsvResponse"
+
+  /paypal-transactions/{id}:
+    put:
+      operationId: updatePaypalTransaction
+      tags: [paypal]
+      summary: Update a PayPal transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaypalTransaction"
+      responses:
+        "200":
+          description: Updated transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaypalTransaction"
+    delete:
+      operationId: deletePaypalTransaction
+      tags: [paypal]
+      summary: Delete a PayPal transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+
+  /savings-goals:
+    get:
+      operationId: listSavingsGoals
+      tags: [savings-goals]
+      summary: List all savings goals
+      responses:
+        "200":
+          description: List of savings goals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavingsGoal"
+    post:
+      operationId: createSavingsGoal
+      tags: [savings-goals]
+      summary: Create a new savings goal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSavingsGoal"
+      responses:
+        "201":
+          description: Created savings goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavingsGoal"
+
+  /savings-goals/{id}:
+    put:
+      operationId: updateSavingsGoal
+      tags: [savings-goals]
+      summary: Update a savings goal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSavingsGoal"
+      responses:
+        "200":
+          description: Updated savings goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavingsGoal"
+    delete:
+      operationId: deleteSavingsGoal
+      tags: [savings-goals]
+      summary: Delete a savings goal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+
+  /budget:
+    get:
+      operationId: getBudget
+      tags: [budget]
+      summary: Get current month budget config
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: integer
+        - name: year
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Budget configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Budget"
+    post:
+      operationId: upsertBudget
+      tags: [budget]
+      summary: Create or update budget for a month
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBudget"
+      responses:
+        "200":
+          description: Budget saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Budget"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +609,472 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    DeleteResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success, message]
+
+    DashboardData:
+      type: object
+      properties:
+        currentMonth:
+          type: string
+        totalIncome:
+          type: number
+        totalExpenses:
+          type: number
+        remainingBudget:
+          type: number
+        totalRecurringBills:
+          type: number
+        totalInstallmentMonthly:
+          type: number
+        totalPaypalSpending:
+          type: number
+        upcomingPayments:
+          type: array
+          items:
+            $ref: "#/components/schemas/UpcomingPayment"
+        recentTransactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentTransaction"
+        monthlyTrend:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlyTrendItem"
+        expensesByCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryBreakdown"
+      required:
+        - currentMonth
+        - totalIncome
+        - totalExpenses
+        - remainingBudget
+        - totalRecurringBills
+        - totalInstallmentMonthly
+        - totalPaypalSpending
+        - upcomingPayments
+        - recentTransactions
+        - monthlyTrend
+        - expensesByCategory
+
+    UpcomingPayment:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        amount:
+          type: number
+        dueDate:
+          type: string
+        type:
+          type: string
+          enum: [installment, recurring_bill]
+        status:
+          type: string
+      required: [id, title, amount, dueDate, type, status]
+
+    RecentTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        description:
+          type: string
+        amount:
+          type: number
+        date:
+          type: string
+        type:
+          type: string
+          enum: [income, expense, paypal]
+        category:
+          type: string
+      required: [id, description, amount, date, type, category]
+
+    MonthlyTrendItem:
+      type: object
+      properties:
+        month:
+          type: string
+        income:
+          type: number
+        expenses:
+          type: number
+      required: [month, income, expenses]
+
+    CategoryBreakdown:
+      type: object
+      properties:
+        category:
+          type: string
+        amount:
+          type: number
+        percentage:
+          type: number
+      required: [category, amount, percentage]
+
+    Income:
+      type: object
+      properties:
+        id:
+          type: integer
+        category:
+          type: string
+          enum: [salary, side_income, refund, gift, other]
+        amount:
+          type: number
+        date:
+          type: string
+        description:
+          type: string
+        notes:
+          type: string
+        createdAt:
+          type: string
+      required: [id, category, amount, date, description, createdAt]
+
+    CreateIncome:
+      type: object
+      properties:
+        category:
+          type: string
+          enum: [salary, side_income, refund, gift, other]
+        amount:
+          type: number
+        date:
+          type: string
+        description:
+          type: string
+        notes:
+          type: string
+      required: [category, amount, date, description]
+
+    Expense:
+      type: object
+      properties:
+        id:
+          type: integer
+        category:
+          type: string
+          enum: [groceries, rent, utilities, internet, phone, transportation, car, insurance, healthcare, school, entertainment, clothing, church, subscriptions, other]
+        amount:
+          type: number
+        date:
+          type: string
+        paymentMethod:
+          type: string
+          enum: [cash, debit_card, credit_card, paypal, bank_transfer, other]
+        description:
+          type: string
+        notes:
+          type: string
+        createdAt:
+          type: string
+      required: [id, category, amount, date, paymentMethod, description, createdAt]
+
+    CreateExpense:
+      type: object
+      properties:
+        category:
+          type: string
+          enum: [groceries, rent, utilities, internet, phone, transportation, car, insurance, healthcare, school, entertainment, clothing, church, subscriptions, other]
+        amount:
+          type: number
+        date:
+          type: string
+        paymentMethod:
+          type: string
+          enum: [cash, debit_card, credit_card, paypal, bank_transfer, other]
+        description:
+          type: string
+        notes:
+          type: string
+      required: [category, amount, date, paymentMethod, description]
+
+    Installment:
+      type: object
+      properties:
+        id:
+          type: integer
+        purchaseName:
+          type: string
+        provider:
+          type: string
+          enum: [paypal, klarna, credit_card, store_financing, other]
+        totalAmount:
+          type: number
+        totalInstallments:
+          type: integer
+        paidInstallments:
+          type: integer
+        remainingInstallments:
+          type: integer
+        installmentAmount:
+          type: number
+        firstPaymentDate:
+          type: string
+        nextDueDate:
+          type: string
+        frequency:
+          type: string
+          enum: [weekly, biweekly, monthly]
+        status:
+          type: string
+          enum: [active, completed, overdue]
+        remainingBalance:
+          type: number
+        notes:
+          type: string
+        createdAt:
+          type: string
+      required: [id, purchaseName, provider, totalAmount, totalInstallments, paidInstallments, remainingInstallments, installmentAmount, firstPaymentDate, nextDueDate, frequency, status, remainingBalance, createdAt]
+
+    CreateInstallment:
+      type: object
+      properties:
+        purchaseName:
+          type: string
+        provider:
+          type: string
+          enum: [paypal, klarna, credit_card, store_financing, other]
+        totalAmount:
+          type: number
+        totalInstallments:
+          type: integer
+        paidInstallments:
+          type: integer
+        installmentAmount:
+          type: number
+        firstPaymentDate:
+          type: string
+        frequency:
+          type: string
+          enum: [weekly, biweekly, monthly]
+        status:
+          type: string
+          enum: [active, completed, overdue]
+        notes:
+          type: string
+      required: [purchaseName, provider, totalAmount, totalInstallments, paidInstallments, installmentAmount, firstPaymentDate, frequency, status]
+
+    RecurringBill:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        amount:
+          type: number
+        dueDay:
+          type: integer
+        frequency:
+          type: string
+          enum: [weekly, monthly, quarterly, yearly]
+        category:
+          type: string
+          enum: [rent, electricity, water, gas, internet, mobile, insurance, subscription, school, loan, other]
+        isPaid:
+          type: boolean
+        reminderEnabled:
+          type: boolean
+        notes:
+          type: string
+        createdAt:
+          type: string
+      required: [id, title, amount, dueDay, frequency, category, isPaid, reminderEnabled, createdAt]
+
+    CreateRecurringBill:
+      type: object
+      properties:
+        title:
+          type: string
+        amount:
+          type: number
+        dueDay:
+          type: integer
+        frequency:
+          type: string
+          enum: [weekly, monthly, quarterly, yearly]
+        category:
+          type: string
+          enum: [rent, electricity, water, gas, internet, mobile, insurance, subscription, school, loan, other]
+        isPaid:
+          type: boolean
+        reminderEnabled:
+          type: boolean
+        notes:
+          type: string
+      required: [title, amount, dueDay, frequency, category, isPaid, reminderEnabled]
+
+    PaypalTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        transactionId:
+          type: string
+        date:
+          type: string
+        description:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        type:
+          type: string
+          enum: [purchase, payment, refund, subscription, transfer, other]
+        transactionType:
+          type: string
+          enum: [income, expense]
+        category:
+          type: string
+        status:
+          type: string
+          enum: [completed, pending, failed, refunded]
+        isInstallment:
+          type: boolean
+        notes:
+          type: string
+        createdAt:
+          type: string
+      required: [id, date, description, amount, currency, type, transactionType, category, status, isInstallment, createdAt]
+
+    CreatePaypalTransaction:
+      type: object
+      properties:
+        transactionId:
+          type: string
+        date:
+          type: string
+        description:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        type:
+          type: string
+          enum: [purchase, payment, refund, subscription, transfer, other]
+        transactionType:
+          type: string
+          enum: [income, expense]
+        category:
+          type: string
+        status:
+          type: string
+          enum: [completed, pending, failed, refunded]
+        isInstallment:
+          type: boolean
+        notes:
+          type: string
+      required: [date, description, amount, currency, type, transactionType, category, status, isInstallment]
+
+    ImportCsvRequest:
+      type: object
+      properties:
+        csvData:
+          type: string
+          description: Raw CSV content from PayPal export
+      required: [csvData]
+
+    ImportCsvResponse:
+      type: object
+      properties:
+        imported:
+          type: integer
+        skipped:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaypalTransaction"
+      required: [imported, skipped, errors, transactions]
+
+    SavingsGoal:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        targetAmount:
+          type: number
+        savedAmount:
+          type: number
+        remainingAmount:
+          type: number
+        targetDate:
+          type: string
+        progressPercent:
+          type: number
+        notes:
+          type: string
+        createdAt:
+          type: string
+      required: [id, name, targetAmount, savedAmount, remainingAmount, targetDate, progressPercent, createdAt]
+
+    CreateSavingsGoal:
+      type: object
+      properties:
+        name:
+          type: string
+        targetAmount:
+          type: number
+        savedAmount:
+          type: number
+        targetDate:
+          type: string
+        notes:
+          type: string
+      required: [name, targetAmount, savedAmount, targetDate]
+
+    Budget:
+      type: object
+      properties:
+        id:
+          type: integer
+        month:
+          type: integer
+        year:
+          type: integer
+        totalBudget:
+          type: number
+        categoryLimits:
+          type: object
+          additionalProperties:
+            type: number
+        createdAt:
+          type: string
+      required: [id, month, year, totalBudget, categoryLimits, createdAt]
+
+    CreateBudget:
+      type: object
+      properties:
+        month:
+          type: integer
+        year:
+          type: integer
+        totalBudget:
+          type: number
+        categoryLimits:
+          type: object
+          additionalProperties:
+            type: number
+      required: [month, year, totalBudget, categoryLimits]
