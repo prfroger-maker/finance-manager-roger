@@ -15,6 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
+import { useLanguage } from "@/hooks/use-language";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name required"),
@@ -29,6 +30,7 @@ export default function SavingsGoals() {
   const deleteMutation = useDeleteSavingsGoal();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleDelete = async (id: number) => {
@@ -36,9 +38,9 @@ export default function SavingsGoals() {
       deleteMutation.mutate({ id }, {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: ['/api/savings-goals'] });
-          toast({ title: "Deleted successfully" });
+          toast({ title: t("Save") });
         },
-        onError: () => toast({ title: "Failed to delete", variant: "destructive" })
+        onError: () => toast({ title: t("Error"), variant: "destructive" })
       });
     }
   };
@@ -47,18 +49,17 @@ export default function SavingsGoals() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-display font-bold text-foreground">Savings Goals</h2>
-          <p className="text-muted-foreground mt-1">Visualize and track your financial dreams.</p>
+          <h2 className="text-3xl font-display font-bold text-foreground">{t("Savings Goals")}</h2>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button className="font-semibold shadow-lg hover:shadow-primary/25 transition-all">
-              <Plus className="w-4 h-4 mr-2" /> Create Goal
+              <Plus className="w-4 h-4 mr-2" /> {t("Add Goal")}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>New Savings Goal</DialogTitle>
+              <DialogTitle>{t("Add Goal")}</DialogTitle>
             </DialogHeader>
             <GoalForm onSuccess={() => setIsDialogOpen(false)} />
           </DialogContent>
@@ -75,10 +76,7 @@ export default function SavingsGoals() {
             <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
               <Target className="w-8 h-8 text-muted-foreground" />
             </div>
-            <h3 className="text-lg font-semibold text-foreground">No savings goals yet</h3>
-            <p className="text-muted-foreground max-w-sm mt-2">
-              Start building your emergency fund or saving for a vacation!
-            </p>
+            <h3 className="text-lg font-semibold text-foreground">{t("No data")}</h3>
           </CardContent>
         </Card>
       ) : (
@@ -99,7 +97,7 @@ export default function SavingsGoals() {
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
-                  <p className="text-xs text-muted-foreground">Target Date: {formatDate(goal.targetDate)}</p>
+                  <p className="text-xs text-muted-foreground">{t("Target Date")}: {formatDate(goal.targetDate)}</p>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex justify-between items-end">
@@ -107,7 +105,7 @@ export default function SavingsGoals() {
                       {formatCurrency(goal.savedAmount)}
                     </span>
                     <span className="text-muted-foreground text-sm font-medium">
-                      of {formatCurrency(goal.targetAmount)}
+                      / {formatCurrency(goal.targetAmount)}
                     </span>
                   </div>
                   
@@ -116,7 +114,7 @@ export default function SavingsGoals() {
                       <div className={`h-full transition-all rounded-full ${isComplete ? 'bg-success' : 'bg-primary'}`} style={{ width: `${goal.progressPercent}%` }} />
                     </Progress>
                     <div className="flex justify-between text-xs font-semibold">
-                      <span className={isComplete ? "text-success" : "text-primary"}>{Math.floor(goal.progressPercent)}% Reached</span>
+                      <span className={isComplete ? "text-success" : "text-primary"}>{Math.floor(goal.progressPercent)}%</span>
                       <span className="text-muted-foreground">{formatCurrency(goal.remainingAmount)} left</span>
                     </div>
                   </div>
@@ -134,6 +132,7 @@ function GoalForm({ onSuccess }: { onSuccess: () => void }) {
   const createMutation = useCreateSavingsGoal();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   const form = useForm<CreateSavingsGoal>({
     resolver: zodResolver(formSchema),
@@ -150,11 +149,11 @@ function GoalForm({ onSuccess }: { onSuccess: () => void }) {
     createMutation.mutate({ data }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['/api/savings-goals'] });
-        toast({ title: "Goal created successfully" });
+        toast({ title: t("Save") });
         onSuccess();
       },
       onError: (err) => {
-        toast({ title: "Error", description: err.message, variant: "destructive" });
+        toast({ title: t("Error"), description: err.message, variant: "destructive" });
       }
     });
   };
@@ -167,7 +166,7 @@ function GoalForm({ onSuccess }: { onSuccess: () => void }) {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Goal Name</FormLabel>
+              <FormLabel>{t("Goal Name")}</FormLabel>
               <FormControl>
                 <Input placeholder="E.g. Emergency Fund, Vacation..." {...field} />
               </FormControl>
@@ -182,7 +181,7 @@ function GoalForm({ onSuccess }: { onSuccess: () => void }) {
             name="targetAmount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Target Amount ($)</FormLabel>
+                <FormLabel>{t("Target Amount")}</FormLabel>
                 <FormControl>
                   <Input type="number" step="0.01" {...field} />
                 </FormControl>
@@ -195,7 +194,7 @@ function GoalForm({ onSuccess }: { onSuccess: () => void }) {
             name="savedAmount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Already Saved ($)</FormLabel>
+                <FormLabel>{t("Saved So Far")}</FormLabel>
                 <FormControl>
                   <Input type="number" step="0.01" {...field} />
                 </FormControl>
@@ -210,7 +209,7 @@ function GoalForm({ onSuccess }: { onSuccess: () => void }) {
           name="targetDate"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Target Date</FormLabel>
+              <FormLabel>{t("Target Date")}</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
               </FormControl>
@@ -221,14 +220,14 @@ function GoalForm({ onSuccess }: { onSuccess: () => void }) {
 
         {createMutation.isError && (
           <div className="flex items-center gap-2 text-sm text-destructive mt-2">
-            <AlertCircle className="w-4 h-4" /> Failed to create
+            <AlertCircle className="w-4 h-4" /> {t("Error")}
           </div>
         )}
 
         <div className="pt-4 flex justify-end">
-          <Button type="button" variant="outline" onClick={onSuccess} className="mr-2">Cancel</Button>
+          <Button type="button" variant="outline" onClick={onSuccess} className="mr-2">{t("Cancel")}</Button>
           <Button type="submit" disabled={createMutation.isPending}>
-            {createMutation.isPending ? "Saving..." : "Create Goal"}
+            {createMutation.isPending ? t("Loading") : t("Save")}
           </Button>
         </div>
       </form>

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Plus, Trash2, Search, CreditCard, AlertCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -16,6 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/hooks/use-language";
 
 const formSchema = z.object({
   amount: z.coerce.number().positive("Amount must be positive"),
@@ -31,6 +32,7 @@ export default function Expenses() {
   const deleteMutation = useDeleteExpense();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useLanguage();
   
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -41,9 +43,9 @@ export default function Expenses() {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: ['/api/expenses'] });
           queryClient.invalidateQueries({ queryKey: ['/api/dashboard'] });
-          toast({ title: "Deleted successfully" });
+          toast({ title: t("Save") });
         },
-        onError: () => toast({ title: "Failed to delete", variant: "destructive" })
+        onError: () => toast({ title: t("Error"), variant: "destructive" })
       });
     }
   };
@@ -57,18 +59,17 @@ export default function Expenses() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-display font-bold text-foreground">Expense Tracking</h2>
-          <p className="text-muted-foreground mt-1">Monitor where your money is going.</p>
+          <h2 className="text-3xl font-display font-bold text-foreground">{t("Expense Tracking")}</h2>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button className="font-semibold shadow-lg hover:shadow-primary/25 transition-all">
-              <Plus className="w-4 h-4 mr-2" /> Add Expense
+              <Plus className="w-4 h-4 mr-2" /> {t("Add Expense")}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px] sm:max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Add New Expense</DialogTitle>
+              <DialogTitle>{t("Add Expense")}</DialogTitle>
             </DialogHeader>
             <ExpenseForm onSuccess={() => setIsDialogOpen(false)} />
           </DialogContent>
@@ -79,7 +80,7 @@ export default function Expenses() {
         <div className="p-4 border-b border-border/50 flex items-center gap-2 bg-muted/20">
           <Search className="w-5 h-5 text-muted-foreground" />
           <Input 
-            placeholder="Search expenses by description or category..." 
+            placeholder={t("Search")} 
             className="border-0 bg-transparent focus-visible:ring-0 shadow-none h-9 px-0"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -96,10 +97,7 @@ export default function Expenses() {
               <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
                 <CreditCard className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-semibold text-foreground">No expenses found</h3>
-              <p className="text-muted-foreground max-w-sm mt-2">
-                {searchTerm ? "No results match your search criteria." : "You haven't logged any expenses yet. Great job saving!"}
-              </p>
+              <h3 className="text-lg font-semibold text-foreground">{t("No data")}</h3>
             </div>
           ) : (
             <div className="divide-y divide-border/50">
@@ -114,10 +112,10 @@ export default function Expenses() {
                       <div className="flex flex-wrap items-center gap-2 mt-1">
                         <span className="text-sm text-muted-foreground">{formatDate(exp.date)}</span>
                         <Badge variant="outline" className="text-xs uppercase tracking-wider font-semibold border-border">
-                          {exp.category.replace('_', ' ')}
+                          {t(exp.category.replace('_', ' '))}
                         </Badge>
                         <Badge variant="secondary" className="text-[10px] uppercase font-medium bg-secondary text-secondary-foreground">
-                          {exp.paymentMethod.replace('_', ' ')}
+                          {t(exp.paymentMethod.replace('_', ' '))}
                         </Badge>
                       </div>
                     </div>
@@ -151,6 +149,7 @@ function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
   const createMutation = useCreateExpense();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   const form = useForm<CreateExpense>({
     resolver: zodResolver(formSchema),
@@ -169,11 +168,11 @@ function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['/api/expenses'] });
         queryClient.invalidateQueries({ queryKey: ['/api/dashboard'] });
-        toast({ title: "Expense added successfully" });
+        toast({ title: t("Save") });
         onSuccess();
       },
       onError: (err) => {
-        toast({ title: "Error saving expense", description: err.message, variant: "destructive" });
+        toast({ title: t("Error"), description: err.message, variant: "destructive" });
       }
     });
   };
@@ -186,7 +185,7 @@ function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
           name="amount"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Amount ($)</FormLabel>
+              <FormLabel>Amount</FormLabel>
               <FormControl>
                 <Input type="number" step="0.01" placeholder="0.00" {...field} />
               </FormControl>
@@ -221,14 +220,30 @@ function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="groceries">Groceries</SelectItem>
-                    <SelectItem value="rent">Rent/Mortgage</SelectItem>
-                    <SelectItem value="utilities">Utilities</SelectItem>
-                    <SelectItem value="transportation">Transportation</SelectItem>
-                    <SelectItem value="entertainment">Entertainment</SelectItem>
-                    <SelectItem value="clothing">Clothing</SelectItem>
-                    <SelectItem value="healthcare">Healthcare</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
+                    <SelectGroup>
+                      <SelectLabel>{t("Housing")}</SelectLabel>
+                      <SelectItem value="rent">Rent / Housing</SelectItem>
+                      <SelectItem value="utilities">Utilities (Gas, Electric)</SelectItem>
+                      <SelectItem value="internet">Internet / Phone</SelectItem>
+                    </SelectGroup>
+                    <SelectGroup>
+                      <SelectLabel>{t("Food")}</SelectLabel>
+                      <SelectItem value="groceries">Groceries</SelectItem>
+                      <SelectItem value="other">Restaurants</SelectItem> {/* Maps to other in API */}
+                    </SelectGroup>
+                    <SelectGroup>
+                      <SelectLabel>Other</SelectLabel>
+                      <SelectItem value="phone">Phone</SelectItem>
+                      <SelectItem value="transportation">Transportation</SelectItem>
+                      <SelectItem value="car">Car</SelectItem>
+                      <SelectItem value="insurance">Insurance</SelectItem>
+                      <SelectItem value="healthcare">Healthcare</SelectItem>
+                      <SelectItem value="school">School / Children</SelectItem>
+                      <SelectItem value="entertainment">Entertainment</SelectItem>
+                      <SelectItem value="clothing">Clothing</SelectItem>
+                      <SelectItem value="church">Church / Donations</SelectItem>
+                      <SelectItem value="subscriptions">Subscriptions</SelectItem>
+                    </SelectGroup>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -240,7 +255,7 @@ function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
             name="paymentMethod"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Payment Method</FormLabel>
+                <FormLabel>{t("Payment Method")}</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger>
@@ -290,14 +305,14 @@ function ExpenseForm({ onSuccess }: { onSuccess: () => void }) {
         
         {createMutation.isError && (
           <div className="flex items-center gap-2 text-sm text-destructive mt-2">
-            <AlertCircle className="w-4 h-4" /> Failed to create
+            <AlertCircle className="w-4 h-4" /> {t("Error")}
           </div>
         )}
 
         <div className="pt-4 flex justify-end">
-          <Button type="button" variant="outline" onClick={onSuccess} className="mr-2">Cancel</Button>
+          <Button type="button" variant="outline" onClick={onSuccess} className="mr-2">{t("Cancel")}</Button>
           <Button type="submit" disabled={createMutation.isPending}>
-            {createMutation.isPending ? "Saving..." : "Save Expense"}
+            {createMutation.isPending ? t("Loading") : t("Save")}
           </Button>
         </div>
       </form>

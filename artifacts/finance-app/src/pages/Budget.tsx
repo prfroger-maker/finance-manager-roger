@@ -14,12 +14,12 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useLanguage } from "@/hooks/use-language";
 
 const BUDGET_CATEGORIES = [
   "groceries", "rent", "utilities", "transportation", "entertainment", "other"
 ];
 
-// Fallback schema since Record types need to be generated precisely for zod
 const formSchema = z.object({
   month: z.number(),
   year: z.number(),
@@ -31,6 +31,7 @@ export default function Budget() {
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth() + 1;
   const currentYear = currentDate.getFullYear();
+  const { t } = useLanguage();
 
   const { data: budget, isLoading: isBudgetLoading } = useGetBudget({ month: currentMonth, year: currentYear });
   const { data: dashboard, isLoading: isDashLoading } = useGetDashboard();
@@ -50,8 +51,7 @@ export default function Budget() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-3xl font-display font-bold text-foreground">Budget Planner</h2>
-        <p className="text-muted-foreground mt-1">Plan your spending for {formatMonthYear(currentDate.toISOString())}.</p>
+        <h2 className="text-3xl font-display font-bold text-foreground">{t("Budget Planner")}</h2>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
@@ -60,15 +60,14 @@ export default function Budget() {
           <CardHeader className="bg-muted/20 border-b border-border/50">
             <CardTitle className="font-display flex items-center gap-2">
               <PieChartIcon className="w-5 h-5 text-primary" /> 
-              Current Spending
+              {t("Total Budget")}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 space-y-8">
-            {/* Total progress */}
             <div className="space-y-3">
               <div className="flex justify-between items-end">
                 <div>
-                  <p className="text-sm text-muted-foreground uppercase tracking-wider font-semibold">Total Monthly Budget</p>
+                  <p className="text-sm text-muted-foreground uppercase tracking-wider font-semibold">{t("Total Budget")}</p>
                   <p className="text-3xl font-bold font-display text-foreground mt-1">
                     {budget ? formatCurrency(budget.totalBudget) : "Not Set"}
                   </p>
@@ -76,7 +75,7 @@ export default function Budget() {
                 <div className="text-right">
                   <p className="text-sm text-muted-foreground">Total Spent</p>
                   <p className="text-lg font-bold text-destructive">
-                    {dashboard ? formatCurrency(dashboard.totalExpenses) : "$0.00"}
+                    {dashboard ? formatCurrency(dashboard.totalExpenses) : formatCurrency(0)}
                   </p>
                 </div>
               </div>
@@ -102,9 +101,8 @@ export default function Budget() {
               )}
             </div>
 
-            {/* Category breakdown (Mock comparison logic since Dashboard doesn't return exact match mapped limits perfectly, doing best effort) */}
             <div className="space-y-4 pt-4 border-t border-border/50">
-              <h4 className="font-semibold text-foreground">Category Performance</h4>
+              <h4 className="font-semibold text-foreground">{t("Category Limits")}</h4>
               {budget && dashboard ? BUDGET_CATEGORIES.map(cat => {
                 const limit = budget.categoryLimits[cat] || 0;
                 const spent = dashboard.expensesByCategory.find(c => c.category === cat)?.amount || 0;
@@ -116,7 +114,7 @@ export default function Budget() {
                 return (
                   <div key={cat} className="space-y-1.5">
                     <div className="flex justify-between text-sm">
-                      <span className="uppercase font-medium text-muted-foreground text-xs">{cat}</span>
+                      <span className="uppercase font-medium text-muted-foreground text-xs">{t(cat)}</span>
                       <span className="font-medium">
                         <span className={isOver ? "text-destructive" : ""}>{formatCurrency(spent)}</span>
                         <span className="text-muted-foreground"> / {formatCurrency(limit)}</span>
@@ -132,7 +130,7 @@ export default function Budget() {
                 );
               }) : (
                 <div className="text-center p-4 text-muted-foreground text-sm">
-                  Please set your budget first to see performance.
+                  {t("No data")}
                 </div>
               )}
             </div>
@@ -142,7 +140,7 @@ export default function Budget() {
         {/* Configuration Form */}
         <Card className="border-border shadow-sm">
           <CardHeader className="bg-muted/20 border-b border-border/50">
-            <CardTitle className="font-display">Edit Budget Configuration</CardTitle>
+            <CardTitle className="font-display">{t("Save Budget")}</CardTitle>
           </CardHeader>
           <CardContent className="p-6">
             <BudgetForm existingBudget={budget} month={currentMonth} year={currentYear} />
@@ -157,6 +155,7 @@ function BudgetForm({ existingBudget, month, year }: { existingBudget: any, mont
   const upsertMutation = useUpsertBudget();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   const defaultLimits = BUDGET_CATEGORIES.reduce((acc, cat) => {
     acc[cat] = existingBudget?.categoryLimits?.[cat] || 0;
@@ -177,10 +176,10 @@ function BudgetForm({ existingBudget, month, year }: { existingBudget: any, mont
     upsertMutation.mutate({ data }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['/api/budget'] });
-        toast({ title: "Budget updated successfully" });
+        toast({ title: t("Save") });
       },
       onError: (err) => {
-        toast({ title: "Error saving budget", description: err.message, variant: "destructive" });
+        toast({ title: t("Error"), description: err.message, variant: "destructive" });
       }
     });
   };
@@ -193,7 +192,7 @@ function BudgetForm({ existingBudget, month, year }: { existingBudget: any, mont
           name="totalBudget"
           render={({ field }) => (
             <FormItem className="p-4 bg-primary/5 border border-primary/20 rounded-xl">
-              <FormLabel className="text-base text-primary">Total Monthly Budget ($)</FormLabel>
+              <FormLabel className="text-base text-primary">{t("Total Budget")}</FormLabel>
               <FormControl>
                 <Input type="number" className="text-lg font-bold bg-card" step="0.01" {...field} />
               </FormControl>
@@ -203,7 +202,7 @@ function BudgetForm({ existingBudget, month, year }: { existingBudget: any, mont
         />
 
         <div className="space-y-4">
-          <h4 className="font-semibold text-foreground text-sm border-b border-border/50 pb-2">Limits by Category</h4>
+          <h4 className="font-semibold text-foreground text-sm border-b border-border/50 pb-2">{t("Category Limits")}</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {BUDGET_CATEGORIES.map((cat) => (
               <FormField
@@ -212,7 +211,7 @@ function BudgetForm({ existingBudget, month, year }: { existingBudget: any, mont
                 name={`categoryLimits.${cat}`}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="uppercase text-xs">{cat}</FormLabel>
+                    <FormLabel className="uppercase text-xs">{t(cat)}</FormLabel>
                     <FormControl>
                       <Input type="number" step="0.01" {...field} />
                     </FormControl>
@@ -226,13 +225,13 @@ function BudgetForm({ existingBudget, month, year }: { existingBudget: any, mont
 
         {upsertMutation.isError && (
           <div className="flex items-center gap-2 text-sm text-destructive mt-2">
-            <AlertCircle className="w-4 h-4" /> Failed to update
+            <AlertCircle className="w-4 h-4" /> {t("Error")}
           </div>
         )}
 
         <Button type="submit" disabled={upsertMutation.isPending} className="w-full">
           <Save className="w-4 h-4 mr-2" />
-          {upsertMutation.isPending ? "Saving..." : "Save Budget"}
+          {upsertMutation.isPending ? t("Loading") : t("Save Budget")}
         </Button>
       </form>
     </Form>

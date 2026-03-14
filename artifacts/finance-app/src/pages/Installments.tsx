@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useListInstallments, useCreateInstallment, useDeleteInstallment } from "@workspace/api-client-react";
 import type { CreateInstallment } from "@workspace/api-client-react/src/generated/api.schemas";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -9,7 +9,7 @@ import { Plus, Trash2, CalendarClock, ShoppingBag, AlertCircle } from "lucide-re
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useQueryClient } from "@tanstack/react-query";
@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { useLanguage } from "@/hooks/use-language";
 
 const formSchema = z.object({
   purchaseName: z.string().min(2, "Name required"),
@@ -36,6 +37,7 @@ export default function Installments() {
   const deleteMutation = useDeleteInstallment();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleDelete = async (id: number) => {
@@ -44,9 +46,9 @@ export default function Installments() {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: ['/api/installments'] });
           queryClient.invalidateQueries({ queryKey: ['/api/dashboard'] });
-          toast({ title: "Deleted successfully" });
+          toast({ title: t("Save") });
         },
-        onError: () => toast({ title: "Failed to delete", variant: "destructive" })
+        onError: () => toast({ title: t("Error"), variant: "destructive" })
       });
     }
   };
@@ -55,18 +57,17 @@ export default function Installments() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-display font-bold text-foreground">Installments</h2>
-          <p className="text-muted-foreground mt-1">Track your BNPL and financing plans.</p>
+          <h2 className="text-3xl font-display font-bold text-foreground">{t("Installments")}</h2>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button className="font-semibold shadow-lg hover:shadow-primary/25 transition-all">
-              <Plus className="w-4 h-4 mr-2" /> Add Installment
+              <Plus className="w-4 h-4 mr-2" /> {t("Add Installment")}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[500px] sm:max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Add New Installment Plan</DialogTitle>
+              <DialogTitle>{t("Add Installment")}</DialogTitle>
             </DialogHeader>
             <InstallmentForm onSuccess={() => setIsDialogOpen(false)} />
           </DialogContent>
@@ -83,10 +84,7 @@ export default function Installments() {
             <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
               <ShoppingBag className="w-8 h-8 text-muted-foreground" />
             </div>
-            <h3 className="text-lg font-semibold text-foreground">No active installments</h3>
-            <p className="text-muted-foreground max-w-sm mt-2">
-              You're all clear! No "Buy Now, Pay Later" plans to track right now.
-            </p>
+            <h3 className="text-lg font-semibold text-foreground">{t("No data")}</h3>
           </CardContent>
         </Card>
       ) : (
@@ -102,7 +100,7 @@ export default function Installments() {
                     <div>
                       <CardTitle className="font-display text-lg">{inst.purchaseName}</CardTitle>
                       <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1 uppercase font-semibold">
-                        {inst.provider.replace('_', ' ')}
+                        {t(inst.provider.replace('_', ' '))}
                       </p>
                     </div>
                     <Badge variant={isCompleted ? "secondary" : "default"} className={
@@ -114,14 +112,14 @@ export default function Installments() {
                 </CardHeader>
                 <CardContent className="py-4 space-y-4">
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Monthly Payment</span>
+                    <span className="text-muted-foreground">{t("Monthly Payment")}</span>
                     <span className="font-bold text-foreground">{formatCurrency(inst.installmentAmount)}</span>
                   </div>
                   
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Progress</span>
-                      <span className="font-medium text-foreground">{inst.paidInstallments} of {inst.totalInstallments}</span>
+                      <span className="font-medium text-foreground">{inst.paidInstallments} / {inst.totalInstallments}</span>
                     </div>
                     <Progress value={progress} className="h-2 bg-muted">
                       <div className="h-full bg-primary transition-all rounded-full" style={{ width: `${progress}%` }} />
@@ -130,18 +128,18 @@ export default function Installments() {
 
                   <div className="pt-2 grid grid-cols-2 gap-4 text-sm">
                     <div className="bg-muted/30 p-3 rounded-xl border border-border">
-                      <p className="text-muted-foreground text-xs uppercase mb-1">Total</p>
+                      <p className="text-muted-foreground text-xs uppercase mb-1">{t("Total Price")}</p>
                       <p className="font-semibold text-foreground">{formatCurrency(inst.totalAmount)}</p>
                     </div>
                     <div className="bg-destructive/5 p-3 rounded-xl border border-destructive/10">
-                      <p className="text-destructive/80 text-xs uppercase mb-1">Remaining</p>
+                      <p className="text-destructive/80 text-xs uppercase mb-1">{t("Remaining Balance")}</p>
                       <p className="font-semibold text-destructive">{formatCurrency(inst.remainingBalance)}</p>
                     </div>
                   </div>
                 </CardContent>
                 <CardFooter className="pt-0 flex justify-between items-center bg-muted/10 rounded-b-xl">
                   <span className="text-xs text-muted-foreground">
-                    Next Due: {formatDate(inst.nextDueDate)}
+                    {t("Next Due")}: {formatDate(inst.nextDueDate)}
                   </span>
                   <Button 
                     variant="ghost" 
@@ -165,6 +163,7 @@ function InstallmentForm({ onSuccess }: { onSuccess: () => void }) {
   const createMutation = useCreateInstallment();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   const form = useForm<CreateInstallment>({
     resolver: zodResolver(formSchema),
@@ -182,16 +181,29 @@ function InstallmentForm({ onSuccess }: { onSuccess: () => void }) {
     },
   });
 
+  const totalAmount = useWatch({ control: form.control, name: "totalAmount" });
+  const totalInstallments = useWatch({ control: form.control, name: "totalInstallments" });
+  const paidInstallments = useWatch({ control: form.control, name: "paidInstallments" });
+
+  useEffect(() => {
+    if (totalAmount > 0 && totalInstallments > 0) {
+      form.setValue("installmentAmount", Number((totalAmount / totalInstallments).toFixed(2)));
+    }
+  }, [totalAmount, totalInstallments, form]);
+
+  const remInst = totalInstallments - paidInstallments;
+  const remBal = (form.getValues("installmentAmount") || 0) * remInst;
+
   const onSubmit = (data: CreateInstallment) => {
     createMutation.mutate({ data }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['/api/installments'] });
         queryClient.invalidateQueries({ queryKey: ['/api/dashboard'] });
-        toast({ title: "Installment created successfully" });
+        toast({ title: t("Save") });
         onSuccess();
       },
       onError: (err) => {
-        toast({ title: "Error", description: err.message, variant: "destructive" });
+        toast({ title: t("Error"), description: err.message, variant: "destructive" });
       }
     });
   };
@@ -204,7 +216,7 @@ function InstallmentForm({ onSuccess }: { onSuccess: () => void }) {
           name="purchaseName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Purchase Name</FormLabel>
+              <FormLabel>{t("Purchase Name")}</FormLabel>
               <FormControl>
                 <Input placeholder="E.g. New Laptop" {...field} />
               </FormControl>
@@ -219,9 +231,22 @@ function InstallmentForm({ onSuccess }: { onSuccess: () => void }) {
             name="totalAmount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Total Price ($)</FormLabel>
+                <FormLabel>{t("Total Price")}</FormLabel>
                 <FormControl>
                   <Input type="number" step="0.01" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="totalInstallments"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("Total Installments")}</FormLabel>
+                <FormControl>
+                  <Input type="number" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -232,23 +257,9 @@ function InstallmentForm({ onSuccess }: { onSuccess: () => void }) {
             name="installmentAmount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Amount per Installment</FormLabel>
+                <FormLabel>{t("Monthly Payment")}</FormLabel>
                 <FormControl>
                   <Input type="number" step="0.01" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          
-          <FormField
-            control={form.control}
-            name="totalInstallments"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Total Installments</FormLabel>
-                <FormControl>
-                  <Input type="number" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -259,7 +270,7 @@ function InstallmentForm({ onSuccess }: { onSuccess: () => void }) {
             name="paidInstallments"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Already Paid</FormLabel>
+                <FormLabel>{t("Already Paid")}</FormLabel>
                 <FormControl>
                   <Input type="number" {...field} />
                 </FormControl>
@@ -273,7 +284,7 @@ function InstallmentForm({ onSuccess }: { onSuccess: () => void }) {
             name="provider"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Provider</FormLabel>
+                <FormLabel>{t("Provider")}</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger><SelectValue /></SelectTrigger>
@@ -283,7 +294,7 @@ function InstallmentForm({ onSuccess }: { onSuccess: () => void }) {
                     <SelectItem value="klarna">Klarna</SelectItem>
                     <SelectItem value="credit_card">Credit Card</SelectItem>
                     <SelectItem value="store_financing">Store Financing</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
+                    <SelectItem value="other">{t("Other")}</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -312,6 +323,17 @@ function InstallmentForm({ onSuccess }: { onSuccess: () => void }) {
           />
         </div>
         
+        <div className="bg-muted p-3 rounded-lg text-sm flex flex-col gap-1 border border-border">
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">{t("Remaining Installments")}:</span>
+            <span className="font-semibold">{remInst > 0 ? remInst : 0}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">{t("Remaining Balance")}:</span>
+            <span className="font-semibold">{formatCurrency(remBal > 0 ? remBal : 0)}</span>
+          </div>
+        </div>
+
         <FormField
           control={form.control}
           name="firstPaymentDate"
@@ -328,14 +350,14 @@ function InstallmentForm({ onSuccess }: { onSuccess: () => void }) {
 
         {createMutation.isError && (
           <div className="flex items-center gap-2 text-sm text-destructive mt-2">
-            <AlertCircle className="w-4 h-4" /> Failed to create
+            <AlertCircle className="w-4 h-4" /> {t("Error")}
           </div>
         )}
 
         <div className="pt-4 flex justify-end">
-          <Button type="button" variant="outline" onClick={onSuccess} className="mr-2">Cancel</Button>
+          <Button type="button" variant="outline" onClick={onSuccess} className="mr-2">{t("Cancel")}</Button>
           <Button type="submit" disabled={createMutation.isPending}>
-            {createMutation.isPending ? "Saving..." : "Save Installment"}
+            {createMutation.isPending ? t("Loading") : t("Save")}
           </Button>
         </div>
       </form>

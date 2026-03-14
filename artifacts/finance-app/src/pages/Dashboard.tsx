@@ -1,6 +1,6 @@
-import { useGetDashboard } from "@workspace/api-client-react";
+import { useGetDashboard, useCreateIncome } from "@workspace/api-client-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { ArrowUpRight, ArrowDownRight, CreditCard, RefreshCw, Wallet, CalendarClock } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, CreditCard, RefreshCw, Wallet, CalendarClock, Plus, DollarSign } from "lucide-react";
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend
@@ -8,11 +8,18 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/hooks/use-language";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
 const CHART_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
 export default function Dashboard() {
   const { data, isLoading, error } = useGetDashboard();
+  const { t } = useLanguage();
 
   if (isLoading) {
     return (
@@ -38,33 +45,36 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="text-3xl font-display font-bold text-foreground">Welcome back!</h2>
-        <p className="text-muted-foreground mt-1">Here is your financial summary for {data.currentMonth}.</p>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h2 className="text-3xl font-display font-bold text-foreground">{t("Welcome back!")}</h2>
+          <p className="text-muted-foreground mt-1">{t("Financial Summary for")} {data.currentMonth}.</p>
+        </div>
+        <QuickSalaryAdd />
       </div>
 
       {/* Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
         <OverviewCard 
-          title="Total Income" 
+          title={t("Total Income")} 
           amount={data.totalIncome} 
           icon={ArrowUpRight} 
           iconClass="text-success bg-success/15" 
         />
         <OverviewCard 
-          title="Total Expenses" 
+          title={t("Total Expenses")} 
           amount={data.totalExpenses} 
           icon={ArrowDownRight} 
           iconClass="text-destructive bg-destructive/15" 
         />
         <OverviewCard 
-          title="Remaining Budget" 
+          title={t("Remaining Budget")} 
           amount={data.remainingBudget} 
           icon={Wallet} 
           iconClass="text-primary bg-primary/15" 
         />
         <OverviewCard 
-          title="Upcoming Bills" 
+          title={t("Upcoming Bills")} 
           amount={data.totalRecurringBills + data.totalInstallmentMonthly} 
           icon={CalendarClock} 
           iconClass="text-accent bg-accent/15" 
@@ -75,7 +85,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2 border-border shadow-sm">
           <CardHeader>
-            <CardTitle className="font-display">Income vs Expenses</CardTitle>
+            <CardTitle className="font-display">{t("Income vs Expenses")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px] w-full">
@@ -83,14 +93,15 @@ export default function Dashboard() {
                 <BarChart data={data.monthlyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                   <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fill: 'hsl(var(--muted-foreground))', fontSize: 12}} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{fill: 'hsl(var(--muted-foreground))', fontSize: 12}} tickFormatter={(val) => `$${val}`} />
+                  <YAxis axisLine={false} tickLine={false} tick={{fill: 'hsl(var(--muted-foreground))', fontSize: 12}} tickFormatter={(val) => formatCurrency(val)} />
                   <RechartsTooltip 
                     cursor={{fill: 'hsl(var(--muted)/0.5)'}}
                     contentStyle={{backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px', color: 'hsl(var(--foreground))'}}
+                    formatter={(value: number) => formatCurrency(value)}
                   />
                   <Legend wrapperStyle={{paddingTop: '20px'}} />
-                  <Bar dataKey="income" name="Income" fill="hsl(var(--success))" radius={[4, 4, 0, 0]} maxBarSize={40} />
-                  <Bar dataKey="expenses" name="Expenses" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} maxBarSize={40} />
+                  <Bar dataKey="income" name={t("Income")} fill="hsl(var(--success))" radius={[4, 4, 0, 0]} maxBarSize={40} />
+                  <Bar dataKey="expenses" name={t("Expenses")} fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} maxBarSize={40} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -99,7 +110,7 @@ export default function Dashboard() {
 
         <Card className="border-border shadow-sm">
           <CardHeader>
-            <CardTitle className="font-display">Expenses by Category</CardTitle>
+            <CardTitle className="font-display">{t("Expenses by Category")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px] w-full">
@@ -129,7 +140,7 @@ export default function Dashboard() {
                 </ResponsiveContainer>
               ) : (
                 <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
-                  No data available
+                  {t("No data")}
                 </div>
               )}
             </div>
@@ -143,17 +154,17 @@ export default function Dashboard() {
         <Card className="border-border shadow-sm overflow-hidden flex flex-col">
           <CardHeader className="border-b border-border/50 bg-muted/20">
             <CardTitle className="font-display flex items-center gap-2 text-lg">
-              <CreditCard className="w-5 h-5 text-primary" /> Recent Transactions
+              <CreditCard className="w-5 h-5 text-primary" /> {t("Recent Transactions")}
             </CardTitle>
           </CardHeader>
-          <div className="p-0 flex-1 overflow-y-auto">
+          <div className="p-0 flex-1 overflow-y-auto max-h-96">
             {data.recentTransactions.length > 0 ? (
               <div className="divide-y divide-border/50">
                 {data.recentTransactions.map((tx) => (
                   <div key={tx.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
                     <div className="flex flex-col">
                       <span className="font-medium text-foreground">{tx.description}</span>
-                      <span className="text-xs text-muted-foreground">{formatDate(tx.date)} • {tx.category}</span>
+                      <span className="text-xs text-muted-foreground">{formatDate(tx.date)} • {t(tx.category) || tx.category}</span>
                     </div>
                     <span className={`font-semibold ${tx.type === 'income' ? 'text-success' : 'text-foreground'}`}>
                       {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
@@ -162,7 +173,7 @@ export default function Dashboard() {
                 ))}
               </div>
             ) : (
-              <div className="p-8 text-center text-muted-foreground text-sm">No recent transactions.</div>
+              <div className="p-8 text-center text-muted-foreground text-sm">{t("No data")}</div>
             )}
           </div>
         </Card>
@@ -171,10 +182,10 @@ export default function Dashboard() {
         <Card className="border-border shadow-sm overflow-hidden flex flex-col">
           <CardHeader className="border-b border-border/50 bg-muted/20">
             <CardTitle className="font-display flex items-center gap-2 text-lg">
-              <RefreshCw className="w-5 h-5 text-accent" /> Upcoming Payments
+              <RefreshCw className="w-5 h-5 text-accent" /> {t("Upcoming Payments")}
             </CardTitle>
           </CardHeader>
-          <div className="p-0 flex-1 overflow-y-auto">
+          <div className="p-0 flex-1 overflow-y-auto max-h-96">
             {data.upcomingPayments.length > 0 ? (
               <div className="divide-y divide-border/50">
                 {data.upcomingPayments.map((payment) => (
@@ -184,7 +195,7 @@ export default function Dashboard() {
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-xs text-muted-foreground">Due: {formatDate(payment.dueDate)}</span>
                         <Badge variant="outline" className="text-[10px] py-0 h-4 px-1.5 uppercase font-semibold">
-                          {payment.type.replace('_', ' ')}
+                          {t(payment.type.replace('_', ' ')) || payment.type.replace('_', ' ')}
                         </Badge>
                       </div>
                     </div>
@@ -195,7 +206,7 @@ export default function Dashboard() {
                 ))}
               </div>
             ) : (
-              <div className="p-8 text-center text-muted-foreground text-sm">No upcoming payments.</div>
+              <div className="p-8 text-center text-muted-foreground text-sm">{t("No data")}</div>
             )}
           </div>
         </Card>
@@ -218,6 +229,60 @@ function OverviewCard({ title, amount, icon: Icon, iconClass }: { title: string,
           </div>
         </div>
       </CardContent>
+    </Card>
+  );
+}
+
+function QuickSalaryAdd() {
+  const { t } = useLanguage();
+  const [amount, setAmount] = useState("");
+  const createMutation = useCreateIncome();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const handleAdd = () => {
+    const val = parseFloat(amount);
+    if (!val || val <= 0) return;
+    
+    createMutation.mutate({
+      data: {
+        amount: val,
+        category: "salary",
+        date: new Date().toISOString().split('T')[0],
+        description: t("Salary"),
+        notes: ""
+      }
+    }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['/api/dashboard'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/income'] });
+        toast({ title: t("Save") + " " + t("Salary") });
+        setAmount("");
+      },
+      onError: (err) => {
+        toast({ title: t("Error"), description: err.message, variant: "destructive" });
+      }
+    });
+  };
+
+  return (
+    <Card className="border-border shadow-sm bg-card p-1">
+      <div className="flex items-center gap-2 p-1">
+        <div className="bg-success/20 text-success p-2 rounded-lg">
+          <DollarSign className="w-4 h-4" />
+        </div>
+        <div className="text-sm font-semibold">{t("Salary")}</div>
+        <Input 
+          type="number" 
+          placeholder="0.00" 
+          className="w-24 h-8"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+        />
+        <Button size="sm" className="h-8 w-8 p-0" onClick={handleAdd} disabled={createMutation.isPending || !amount}>
+          <Plus className="w-4 h-4" />
+        </Button>
+      </div>
     </Card>
   );
 }

@@ -16,6 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/hooks/use-language";
 
 const formSchema = z.object({
   title: z.string().min(2, "Title is required"),
@@ -33,6 +34,7 @@ export default function RecurringBills() {
   const deleteMutation = useDeleteRecurringBill();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleDelete = async (id: number) => {
@@ -41,29 +43,34 @@ export default function RecurringBills() {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: ['/api/recurring-bills'] });
           queryClient.invalidateQueries({ queryKey: ['/api/dashboard'] });
-          toast({ title: "Deleted successfully" });
+          toast({ title: t("Save") });
         },
-        onError: () => toast({ title: "Failed to delete", variant: "destructive" })
+        onError: () => toast({ title: t("Error"), variant: "destructive" })
       });
     }
   };
+
+  const totalMonthly = bills?.reduce((acc, b) => acc + b.amount, 0) || 0;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-display font-bold text-foreground">Recurring Bills</h2>
-          <p className="text-muted-foreground mt-1">Never miss a fixed payment again.</p>
+          <h2 className="text-3xl font-display font-bold text-foreground">{t("Recurring Bills")}</h2>
+          <div className="mt-1 flex items-center gap-2">
+            <span className="text-muted-foreground">Total Obligation: </span>
+            <span className="font-bold text-destructive">{formatCurrency(totalMonthly)}</span>
+          </div>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button className="font-semibold shadow-lg hover:shadow-primary/25 transition-all">
-              <Plus className="w-4 h-4 mr-2" /> Add Bill
+              <Plus className="w-4 h-4 mr-2" /> {t("Add Bill")}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>Add Recurring Bill</DialogTitle>
+              <DialogTitle>{t("Add Bill")}</DialogTitle>
             </DialogHeader>
             <BillForm onSuccess={() => setIsDialogOpen(false)} />
           </DialogContent>
@@ -81,10 +88,7 @@ export default function RecurringBills() {
               <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
                 <CalendarClock className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-semibold text-foreground">No recurring bills</h3>
-              <p className="text-muted-foreground max-w-sm mt-2">
-                Set up your fixed expenses like rent or subscriptions here.
-              </p>
+              <h3 className="text-lg font-semibold text-foreground">{t("No data")}</h3>
             </div>
           ) : (
             <div className="divide-y divide-border/50">
@@ -102,9 +106,9 @@ export default function RecurringBills() {
                       </h4>
                       <div className="flex flex-wrap items-center gap-2 mt-1">
                         <Badge variant="outline" className="text-[10px] uppercase tracking-wider font-semibold border-border">
-                          {bill.category.replace('_', ' ')}
+                          {t(bill.category.replace('_', ' '))}
                         </Badge>
-                        <span className="text-xs text-muted-foreground capitalize">{bill.frequency}</span>
+                        <span className="text-xs text-muted-foreground capitalize">{t(bill.frequency)}</span>
                       </div>
                     </div>
                   </div>
@@ -115,7 +119,7 @@ export default function RecurringBills() {
                         {formatCurrency(bill.amount)}
                       </span>
                       <span className={`text-xs font-semibold ${bill.isPaid ? 'text-success' : 'text-destructive'}`}>
-                        {bill.isPaid ? 'Paid' : 'Unpaid'}
+                        {bill.isPaid ? t("Paid") : 'Unpaid'}
                       </span>
                     </div>
                     <Button 
@@ -142,6 +146,7 @@ function BillForm({ onSuccess }: { onSuccess: () => void }) {
   const createMutation = useCreateRecurringBill();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   const form = useForm<CreateRecurringBill>({
     resolver: zodResolver(formSchema),
@@ -162,11 +167,11 @@ function BillForm({ onSuccess }: { onSuccess: () => void }) {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['/api/recurring-bills'] });
         queryClient.invalidateQueries({ queryKey: ['/api/dashboard'] });
-        toast({ title: "Bill tracking created" });
+        toast({ title: t("Save") });
         onSuccess();
       },
       onError: (err) => {
-        toast({ title: "Error", description: err.message, variant: "destructive" });
+        toast({ title: t("Error"), description: err.message, variant: "destructive" });
       }
     });
   };
@@ -179,7 +184,7 @@ function BillForm({ onSuccess }: { onSuccess: () => void }) {
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Bill Name</FormLabel>
+              <FormLabel>{t("Title")}</FormLabel>
               <FormControl>
                 <Input placeholder="E.g. Netflix, Rent" {...field} />
               </FormControl>
@@ -194,7 +199,7 @@ function BillForm({ onSuccess }: { onSuccess: () => void }) {
             name="amount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Amount ($)</FormLabel>
+                <FormLabel>{t("Amount")}</FormLabel>
                 <FormControl>
                   <Input type="number" step="0.01" {...field} />
                 </FormControl>
@@ -207,7 +212,7 @@ function BillForm({ onSuccess }: { onSuccess: () => void }) {
             name="dueDay"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Day of Month (1-31)</FormLabel>
+                <FormLabel>{t("Due Day")}</FormLabel>
                 <FormControl>
                   <Input type="number" min={1} max={31} {...field} />
                 </FormControl>
@@ -244,7 +249,7 @@ function BillForm({ onSuccess }: { onSuccess: () => void }) {
             name="frequency"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Frequency</FormLabel>
+                <FormLabel>{t("Frequency")}</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger><SelectValue /></SelectTrigger>
@@ -263,14 +268,14 @@ function BillForm({ onSuccess }: { onSuccess: () => void }) {
 
         {createMutation.isError && (
           <div className="flex items-center gap-2 text-sm text-destructive mt-2">
-            <AlertCircle className="w-4 h-4" /> Failed to create
+            <AlertCircle className="w-4 h-4" /> {t("Error")}
           </div>
         )}
 
         <div className="pt-4 flex justify-end">
-          <Button type="button" variant="outline" onClick={onSuccess} className="mr-2">Cancel</Button>
+          <Button type="button" variant="outline" onClick={onSuccess} className="mr-2">{t("Cancel")}</Button>
           <Button type="submit" disabled={createMutation.isPending}>
-            {createMutation.isPending ? "Saving..." : "Save Bill"}
+            {createMutation.isPending ? t("Loading") : t("Save")}
           </Button>
         </div>
       </form>
