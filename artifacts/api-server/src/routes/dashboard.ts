@@ -34,12 +34,14 @@ router.get("/", async (_req, res) => {
     const totalIncome = incomeRows.reduce((s, r) => s + parseFloat(r.amount), 0);
     const totalExpenses = expenseRows.reduce((s, r) => s + parseFloat(r.amount), 0);
     const totalRecurringBills = billRows.reduce((s, r) => s + parseFloat(r.amount), 0);
+    const unpaidRecurringBills = billRows.filter(r => !r.isPaid).reduce((s, r) => s + parseFloat(r.amount), 0);
     const totalInstallmentMonthly = installmentRows.reduce((s, r) => s + parseFloat(r.installmentAmount), 0);
     const totalPaypalSpending = paypalRows
       .filter(r => r.transactionType === "expense")
       .reduce((s, r) => s + parseFloat(r.amount), 0);
 
-    const remainingBudget = totalIncome - totalExpenses - totalInstallmentMonthly;
+    // remainingBudget: what's actually left after expenses, installments, and unpaid recurring bills
+    const remainingBudget = totalIncome - totalExpenses - totalInstallmentMonthly - unpaidRecurringBills;
 
     // Upcoming payments (next 30 days)
     const today = new Date();
