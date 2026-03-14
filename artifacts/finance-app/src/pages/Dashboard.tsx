@@ -1,6 +1,6 @@
 import { useGetDashboard, useCreateIncome } from "@workspace/api-client-react";
-import { formatCurrency, formatDate } from "@/lib/utils";
-import { ArrowUpRight, ArrowDownRight, CreditCard, RefreshCw, Wallet, CalendarClock, Plus, DollarSign } from "lucide-react";
+import { formatCurrency, formatDate, cn } from "@/lib/utils";
+import { ArrowUpRight, ArrowDownRight, CreditCard, RefreshCw, Wallet, CalendarClock, Plus, DollarSign, TrendingUp, TrendingDown, AlertTriangle, Minus } from "lucide-react";
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend
@@ -80,6 +80,15 @@ export default function Dashboard() {
           iconClass="text-accent bg-accent/15" 
         />
       </div>
+
+      {/* Projected End-of-Month Balance */}
+      <ProjectedBalanceCard
+        totalIncome={data.totalIncome}
+        totalExpenses={data.totalExpenses}
+        totalRecurringBills={data.totalRecurringBills}
+        totalInstallmentMonthly={data.totalInstallmentMonthly}
+        projectedEndOfMonth={(data as any).projectedEndOfMonth ?? (data.totalIncome - data.totalExpenses - data.totalRecurringBills - data.totalInstallmentMonthly)}
+      />
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -212,6 +221,167 @@ export default function Dashboard() {
         </Card>
       </div>
     </div>
+  );
+}
+
+function ProjectedBalanceCard({
+  totalIncome,
+  totalExpenses,
+  totalRecurringBills,
+  totalInstallmentMonthly,
+  projectedEndOfMonth,
+}: {
+  totalIncome: number;
+  totalExpenses: number;
+  totalRecurringBills: number;
+  totalInstallmentMonthly: number;
+  projectedEndOfMonth: number;
+}) {
+  const isPositive = projectedEndOfMonth >= 0;
+  const isNearZero = projectedEndOfMonth >= 0 && projectedEndOfMonth < 200;
+
+  const rows = [
+    {
+      label: "Total Income",
+      value: totalIncome,
+      sign: "+",
+      color: "text-green-600 dark:text-green-400",
+      icon: ArrowUpRight,
+      iconColor: "text-green-600",
+    },
+    {
+      label: "Total Expenses",
+      value: totalExpenses,
+      sign: "−",
+      color: "text-destructive",
+      icon: ArrowDownRight,
+      iconColor: "text-destructive",
+    },
+    {
+      label: "Upcoming Bills",
+      value: totalRecurringBills,
+      sign: "−",
+      color: "text-orange-600 dark:text-orange-400",
+      icon: CalendarClock,
+      iconColor: "text-orange-500",
+    },
+    {
+      label: "Remaining Installments",
+      value: totalInstallmentMonthly,
+      sign: "−",
+      color: "text-purple-600 dark:text-purple-400",
+      icon: CreditCard,
+      iconColor: "text-purple-500",
+    },
+  ];
+
+  return (
+    <Card
+      className={cn(
+        "border-2 shadow-md transition-colors",
+        isPositive
+          ? "border-green-200 dark:border-green-900/60 bg-green-50/40 dark:bg-green-900/10"
+          : "border-destructive/40 bg-red-50/40 dark:bg-destructive/10"
+      )}
+    >
+      <CardContent className="p-5 sm:p-6">
+        {/* Main projected balance */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-5 border-b border-border/60">
+          <div className="flex items-center gap-3">
+            <div
+              className={cn(
+                "w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0",
+                isPositive
+                  ? "bg-green-100 dark:bg-green-900/30"
+                  : "bg-destructive/15"
+              )}
+            >
+              {isPositive ? (
+                <TrendingUp className="w-6 h-6 text-green-600 dark:text-green-400" />
+              ) : (
+                <TrendingDown className="w-6 h-6 text-destructive" />
+              )}
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+                Projected End-of-Month Balance
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Income minus all expenses, bills &amp; installments
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-start sm:items-end gap-1">
+            <span
+              className={cn(
+                "text-3xl sm:text-4xl font-display font-bold",
+                isPositive
+                  ? "text-green-600 dark:text-green-400"
+                  : "text-destructive"
+              )}
+            >
+              {formatCurrency(projectedEndOfMonth)}
+            </span>
+            {!isPositive && (
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-destructive bg-destructive/10 px-2.5 py-1 rounded-full">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                Warning: negative projected balance
+              </span>
+            )}
+            {isNearZero && (
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-orange-600 bg-orange-100 dark:bg-orange-900/20 px-2.5 py-1 rounded-full">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                Low projected balance
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Breakdown rows */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {rows.map(({ label, value, sign, color, icon: Icon, iconColor }) => (
+            <div
+              key={label}
+              className="flex items-center gap-3 bg-background/60 rounded-xl p-3 border border-border/40"
+            >
+              <div className="w-8 h-8 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
+                <Icon className={cn("w-4 h-4", iconColor)} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-muted-foreground leading-tight">{label}</p>
+                <p className={cn("text-sm font-bold mt-0.5", color)}>
+                  {sign} {formatCurrency(value)}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Final balance row */}
+        <div
+          className={cn(
+            "mt-3 flex items-center justify-between rounded-xl px-4 py-3",
+            isPositive
+              ? "bg-green-100/60 dark:bg-green-900/20 border border-green-200 dark:border-green-900/40"
+              : "bg-destructive/10 border border-destructive/20"
+          )}
+        >
+          <div className="flex items-center gap-2">
+            <Minus className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm font-semibold text-foreground">Final Projected Balance</span>
+          </div>
+          <span
+            className={cn(
+              "text-lg font-display font-bold",
+              isPositive ? "text-green-600 dark:text-green-400" : "text-destructive"
+            )}
+          >
+            {formatCurrency(projectedEndOfMonth)}
+          </span>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

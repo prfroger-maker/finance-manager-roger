@@ -150,14 +150,21 @@ router.get("/", async (_req, res) => {
       percentage: totalExp > 0 ? Math.round((amt / totalExp) * 1000) / 10 : 0,
     })).sort((a, b) => b.amount - a.amount);
 
+    // Projected end-of-month balance:
+    // Income minus all expenses already recorded, minus ALL recurring bills (they all come due this month),
+    // minus all active installment payments
+    const projectedEndOfMonth = totalIncome - totalExpenses - totalRecurringBills - totalInstallmentMonthly;
+
     res.json({
       currentMonth: now.toLocaleString("en-US", { month: "long", year: "numeric" }),
       totalIncome,
       totalExpenses,
       remainingBudget,
       totalRecurringBills,
+      unpaidRecurringBills,
       totalInstallmentMonthly,
       totalPaypalSpending,
+      projectedEndOfMonth,
       upcomingPayments: upcomingPayments.slice(0, 5),
       recentTransactions: recentTransactions.slice(0, 10),
       monthlyTrend,
