@@ -237,12 +237,13 @@ function ProjectedBalanceCard({
   totalInstallmentMonthly: number;
   projectedEndOfMonth: number;
 }) {
+  const { t } = useLanguage();
   const isPositive = projectedEndOfMonth >= 0;
   const isNearZero = projectedEndOfMonth >= 0 && projectedEndOfMonth < 200;
 
   const rows = [
     {
-      label: "Total Income",
+      label: t("Total Income"),
       value: totalIncome,
       sign: "+",
       color: "text-green-600 dark:text-green-400",
@@ -250,7 +251,7 @@ function ProjectedBalanceCard({
       iconColor: "text-green-600",
     },
     {
-      label: "Total Expenses",
+      label: t("Total Expenses"),
       value: totalExpenses,
       sign: "−",
       color: "text-destructive",
@@ -258,7 +259,7 @@ function ProjectedBalanceCard({
       iconColor: "text-destructive",
     },
     {
-      label: "Upcoming Bills",
+      label: t("Upcoming Bills"),
       value: totalRecurringBills,
       sign: "−",
       color: "text-orange-600 dark:text-orange-400",
@@ -266,7 +267,7 @@ function ProjectedBalanceCard({
       iconColor: "text-orange-500",
     },
     {
-      label: "Remaining Installments",
+      label: t("Remaining Installments"),
       value: totalInstallmentMonthly,
       sign: "−",
       color: "text-purple-600 dark:text-purple-400",
@@ -304,10 +305,10 @@ function ProjectedBalanceCard({
             </div>
             <div>
               <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-                Projected End-of-Month Balance
+                {t("Projected End-of-Month Balance")}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Income minus all expenses, bills &amp; installments
+                {t("Income minus all expenses, bills & installments")}
               </p>
             </div>
           </div>
@@ -326,13 +327,13 @@ function ProjectedBalanceCard({
             {!isPositive && (
               <span className="flex items-center gap-1.5 text-xs font-semibold text-destructive bg-destructive/10 px-2.5 py-1 rounded-full">
                 <AlertTriangle className="w-3.5 h-3.5" />
-                Warning: negative projected balance
+                {t("Warning: negative projected balance")}
               </span>
             )}
             {isNearZero && (
               <span className="flex items-center gap-1.5 text-xs font-semibold text-orange-600 bg-orange-100 dark:bg-orange-900/20 px-2.5 py-1 rounded-full">
                 <AlertTriangle className="w-3.5 h-3.5" />
-                Low projected balance
+                {t("Low projected balance")}
               </span>
             )}
           </div>
@@ -369,7 +370,7 @@ function ProjectedBalanceCard({
         >
           <div className="flex items-center gap-2">
             <Minus className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm font-semibold text-foreground">Final Projected Balance</span>
+            <span className="text-sm font-semibold text-foreground">{t("Final Projected Balance")}</span>
           </div>
           <span
             className={cn(

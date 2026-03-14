@@ -307,6 +307,7 @@ function BillCard({
 }) {
   const config = CATEGORY_CONFIG[bill.category] ?? CATEGORY_CONFIG.other;
   const Icon = config.icon;
+  const { t } = useLanguage();
 
   return (
     <Card
@@ -344,20 +345,20 @@ function BillCard({
             </div>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               <span className="text-xs text-muted-foreground">
-                Due day <span className="font-semibold text-foreground">{bill.dueDay}</span>
+                {t("Due Day")} <span className="font-semibold text-foreground">{bill.dueDay}</span>
               </span>
               <span className="text-muted-foreground">·</span>
               <Badge
                 variant="outline"
                 className="text-[10px] uppercase tracking-wide font-semibold h-4 px-1.5 border-border"
               >
-                {config.label}
+                {t(config.label)}
               </Badge>
               <Badge
                 variant="secondary"
                 className="text-[10px] uppercase font-medium h-4 px-1.5 capitalize"
               >
-                {bill.frequency}
+                {t(bill.frequency.charAt(0).toUpperCase() + bill.frequency.slice(1))}
               </Badge>
             </div>
           </div>
